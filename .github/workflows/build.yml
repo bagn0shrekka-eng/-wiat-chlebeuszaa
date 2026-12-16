@@ -1,9 +1,14 @@
+
 name: build
-on: [push, workflow_dispatch]
+
+on:
+  push:
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-24.04
+
     steps:
       - name: checkout repository
         uses: actions/checkout@v7
@@ -18,13 +23,22 @@ jobs:
           distribution: 'microsoft'
 
       - name: build
-        working-directory: purpleforest
         run: |
-          chmod +x ./gradlew
+          GRADLEW=$(find . -type f -name gradlew -print -quit)
+
+          if [ -z "$GRADLEW" ]; then
+            echo "ERROR: Nie znaleziono gradlew w ZIP!"
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$GRADLEW")
+          cd "$PROJECT_DIR"
+          chmod +x gradlew
           ./gradlew build
 
       - name: capture build artifacts
         uses: actions/upload-artifact@v7
         with:
           name: Artifacts
-          path: purpleforest/build/libs/
+          path: '**/build/libs/*.jar'
+          if-no-files-found: error
